@@ -1,0 +1,47 @@
+version: "3.8"
+
+services:
+  mongo:
+    image: mongo:7
+    volumes:
+      - mongo_data:/data/db
+    deploy:
+      replicas: 1
+      restart_policy:
+        condition: any
+
+  product-service:
+    image: ${DH_USER}/devopsmart-product:${TAG:-latest}
+    environment:
+      PORT: 5001
+      MONGO_URI: mongodb://mongo:27017/devopsmart
+    deploy:
+      replicas: 2
+      restart_policy:
+        condition: any
+        delay: 5s
+
+  order-service:
+    image: ${DH_USER}/devopsmart-order:${TAG:-latest}
+    environment:
+      PORT: 5002
+      MONGO_URI: mongodb://mongo:27017/devopsmart
+      PRODUCT_SERVICE_URL: http://product-service:5001
+    deploy:
+      replicas: 2
+      restart_policy:
+        condition: any
+        delay: 5s
+
+  frontend:
+    image: ${DH_USER}/devopsmart-frontend:${TAG:-latest}
+    ports:
+      - "80:80"
+    deploy:
+      replicas: 2
+      restart_policy:
+        condition: any
+        delay: 5s
+
+volumes:
+  mongo_data:
